@@ -229,6 +229,38 @@ async function buildMessages(
     return [];
   }
 
+  // ── content_reports (migration 055) → the moderators ──────────────────────
+  // MODERATOR_USER_IDS: comma-separated Lenderoo user ids (function secret),
+  // so reports can be acted on within 24 hours (App Store guideline 1.2).
+  if (table === 'content_reports') {
+    if (type !== 'INSERT') return [];
+    const moderatorIds = (Deno.env.get('MODERATOR_USER_IDS') ?? '')
+      .split(',')
+      .map((s) => s.trim())
+      .filter(Boolean);
+    if (moderatorIds.length === 0) return [];
+    const { data } = await supabase.rpc('push_tokens_for', { p_users: moderatorIds });
+    const tokens = [...new Set(((data ?? []) as { token: string }[]).map((r) => r.token).filter(Boolean))];
+    if (tokens.length === 0) return [];
+    const reasons: Record<string, string> = {
+      photo: 'Inappropriate photo',
+      text: 'Offensive name or text',
+      harassment: 'Harassment or bullying',
+      spam: 'Spam or scam',
+      other: 'Something else',
+    };
+    const what = record.item_name
+      ? `"${record.item_name}" (${record.reported_user_name ?? 'unknown owner'})`
+      : (record.reported_user_name as string | null) ?? 'a person';
+    return [{
+      to: tokens,
+      title: '🚩 New report',
+      body: `${reasons[record.reason as string] ?? 'Report'}: ${what}. Review in Supabase → content_reports.`,
+      data: { type: 'content_report', reportId: record.id },
+      sound: 'default',
+    }];
+  }
+
   // ── items (availability, pending handoff) ────────────────────────────────
   if (table === 'items') {
     const itemId = record.id as string;

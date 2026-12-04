@@ -20,11 +20,18 @@ import { SafeAreaView } from "react-native-safe-area-context";
 import {
   ArrowLeft,
   Trash2,
+  MoreHorizontal,
+  Ban,
+  Flag,
   History,
   Package,
   CheckCircle2,
 } from "lucide-react-native";
 import { ItemCard } from "@/components/ItemCard";
+import { ActionMenu } from "@/components/ActionMenu";
+import { ReportModal } from "@/components/ReportModal";
+import { useBlockUser } from "@/hooks/useBlockUser";
+import type { ReportTarget } from "@/lib/safety";
 import { Text } from "@/components/ui/text";
 import { resolveAvatarSource } from "@/lib/services/avatar";
 import {
@@ -130,6 +137,9 @@ export default function FriendDetailScreen() {
   const [historyItems, setHistoryItems] = useState<Item[]>([]);
   const [historyLoading, setHistoryLoading] = useState(false);
   const [favouriteIds, setFavouriteIds] = useState<Set<string>>(new Set());
+  const [menuOpen, setMenuOpen] = useState(false);
+  const [reportTarget, setReportTarget] = useState<ReportTarget | null>(null);
+  const { block } = useBlockUser();
 
   // Load friend
   useEffect(() => {
@@ -332,6 +342,15 @@ export default function FriendDetailScreen() {
     }
   };
 
+  // Things lent either way are kept through a block so they can be returned.
+  const hasOpenLoans =
+    activeItems.length > 0 || ownedItems.some((i) => i.borrowedBy === user?.id);
+
+  const handleBlock = async () => {
+    if (!friend) return;
+    if (await block({ id: friend.id, name: friend.name }, { hasOpenLoans })) router.back();
+  };
+
   const handleDelete = async () => {
     if (!friend) return;
     if (activeItems.length > 0) {
@@ -457,7 +476,7 @@ export default function FriendDetailScreen() {
                 paddingBottom: 28,
               }}
             >
-              {/* Top row: back + delete */}
+              {/* Top row: back + more options */}
               <View
                 style={{
                   flexDirection: "row",
@@ -481,19 +500,21 @@ export default function FriendDetailScreen() {
                   <ArrowLeft size={22} color={theme.mutedForeground} />
                 </Pressable>
                 <Pressable
-                  onPress={handleDelete}
+                  onPress={() => setMenuOpen(true)}
                   disabled={deleting}
+                  accessibilityRole="button"
+                  accessibilityLabel={`More options for ${friend?.name ?? "this friend"}`}
                   style={({ pressed }) => ({
                     width: 40,
                     height: 40,
                     borderRadius: 12,
-                    backgroundColor: THEME.light.destructive + "15",
+                    backgroundColor: isDark ? theme.muted : "#F3F4F6",
                     alignItems: "center",
                     justifyContent: "center",
                     opacity: pressed || deleting ? 0.6 : 1,
                   })}
                 >
-                  <Trash2 size={18} color={THEME.light.destructive} />
+                  <MoreHorizontal size={22} color={theme.mutedForeground} />
                 </Pressable>
               </View>
 
@@ -783,6 +804,27 @@ export default function FriendDetailScreen() {
           )}
         </View>
       </ScrollView>
+
+      <ActionMenu
+        visible={menuOpen}
+        title={friend?.name}
+        onClose={() => setMenuOpen(false)}
+        options={[
+          { label: "Remove friend", icon: Trash2, onPress: handleDelete },
+          { label: `Block ${friend?.name ?? ""}`.trim(), icon: Ban, destructive: true, onPress: handleBlock },
+          {
+            label: "Report",
+            icon: Flag,
+            destructive: true,
+            onPress: () => friend && setReportTarget({ kind: "person", userId: friend.id, name: friend.name }),
+          },
+        ]}
+      />
+      <ReportModal
+        target={reportTarget}
+        onClose={() => setReportTarget(null)}
+        onBlocked={() => router.back()}
+      />
     </View>
   );
 }

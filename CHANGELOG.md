@@ -4,6 +4,14 @@ User-visible changes, newest first. These double as the store release notes.
 
 ## 1.1.0 (unreleased)
 
+- Block someone from the ⋯ menu on their profile or one of their items, or
+  when declining their friend request. They stop being your friend, can't
+  find you or send you requests, and aren't told. Things already lent
+  between you stay listed until they're returned. Unblock in Settings →
+  Blocked people.
+- Report a person or an item from the same ⋯ menu. Reports go to the
+  Lenderoo team, who look at every one within 24 hours.
+- Remove friend has moved into the ⋯ menu on a friend's profile.
 - Add up to 8 photos to an item (books: the cover plus photos of your copy).
   Pick several at once, tap one to make it the cover, and swipe through them
   on the item page or tap to see them full screen.
