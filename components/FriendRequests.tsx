@@ -4,7 +4,7 @@
  * Displays pending friend requests with approve/deny buttons
  */
 
-import { View, ActivityIndicator } from "react-native";
+import { View, ActivityIndicator, Alert, Platform } from "react-native";
 import { Text } from "@/components/ui/text";
 import { Button } from "@/components/ui/button";
 import { Check, X, User } from "lucide-react-native";
@@ -17,6 +17,7 @@ import {
 } from "@/lib/services/friends";
 import { useThemeContext } from "@/contexts/ThemeContext";
 import { THEME } from "@/lib/theme";
+import { useBlockUser } from "@/hooks/useBlockUser";
 
 interface FriendRequestsProps {
   requests: FriendRequest[];
@@ -27,6 +28,7 @@ export function FriendRequests({ requests, onUpdate }: FriendRequestsProps) {
   const { activeTheme } = useThemeContext();
   const isDark = activeTheme === "dark";
   const [processing, setProcessing] = useState<string | null>(null);
+  const { block } = useBlockUser();
 
   async function handleApprove(requestId: string, userName: string) {
     try {
@@ -42,11 +44,35 @@ export function FriendRequests({ requests, onUpdate }: FriendRequestsProps) {
     }
   }
 
-  async function handleDeny(requestId: string, userName: string) {
+  // Declining offers blocking too (migration 055), for requests from
+  // people you don't want contacting you.
+  function chooseDeny(request: FriendRequest) {
+    if (Platform.OS === "web") {
+      handleDeny(request, false);
+      return;
+    }
+    Alert.alert(
+      `Decline ${request.userName}?`,
+      "Blocking also stops them finding you or sending requests again. They won't be told either way.",
+      [
+        { text: "Cancel", style: "cancel" },
+        { text: "Decline and block", style: "destructive", onPress: () => handleDeny(request, true) },
+        { text: "Decline", onPress: () => handleDeny(request, false) },
+      ],
+    );
+  }
+
+  async function handleDeny(request: FriendRequest, alsoBlock: boolean) {
+    const { id: requestId, userName } = request;
     try {
       setProcessing(requestId);
-      await denyFriendRequest(requestId);
-      toast.success(`Declined request from ${userName}`);
+      if (alsoBlock) {
+        // Blocking removes the request as well.
+        await block({ id: request.userId, name: userName }, { confirm: false });
+      } else {
+        await denyFriendRequest(requestId);
+        toast.success(`Declined request from ${userName}`);
+      }
       onUpdate();
     } catch (error: any) {
       console.error("Error denying friend request:", error);
@@ -89,7 +115,8 @@ export function FriendRequests({ requests, onUpdate }: FriendRequestsProps) {
               <Button
                 size="sm"
                 variant="outline"
-                onPress={() => handleDeny(request.id, request.userName)}
+                onPress={() => chooseDeny(request)}
+                accessibilityLabel={`Decline ${request.userName}`}
                 className="px-3"
               >
                 <X size={18} color="#ef4444" />

@@ -40,6 +40,9 @@ import {
   Eye,
   EyeOff,
   Heart,
+  MoreHorizontal,
+  Flag,
+  Ban,
   Package,
   RotateCcw,
   Send,
@@ -52,6 +55,10 @@ import {
   X,
 } from "lucide-react-native";
 import { ErrorState } from "@/components/ErrorState";
+import { ActionMenu } from "@/components/ActionMenu";
+import { ReportModal } from "@/components/ReportModal";
+import { useBlockUser } from "@/hooks/useBlockUser";
+import type { ReportTarget } from "@/lib/safety";
 import {
   useItem,
   useDeleteItem,
@@ -136,6 +143,9 @@ export default function ItemDetailScreen() {
   const [heroUnderStatusBar, setHeroUnderStatusBar] = useState(true);
   const [photoIndex, setPhotoIndex] = useState(0);
   const [viewerOpen, setViewerOpen] = useState(false);
+  const [menuOpen, setMenuOpen] = useState(false);
+  const [reportTarget, setReportTarget] = useState<ReportTarget | null>(null);
+  const { block } = useBlockUser();
   const [viewerStart, setViewerStart] = useState(0);
   const { item, loading, error, refresh } = useItem(id!);
 
@@ -187,6 +197,7 @@ export default function ItemDetailScreen() {
   // Owner name: "Me" if current user owns it, otherwise look up in friends list
   const ownerFriend = friends.find((f) => f.id === item?.userId);
   const ownerName = isOwner ? "Me" : (ownerFriend?.name ?? "Unknown");
+  const ownerLabel = ownerFriend?.name ?? "the owner";
 
   // Lend-to modal state (owner)
   const [lendPickerOpen, setLendPickerOpen] = useState(false);
@@ -701,6 +712,38 @@ export default function ItemDetailScreen() {
           <ArrowLeft size={22} color={theme.foreground} />
         </Pressable>
       </View>
+
+      {/* More options (report, block): left of the heart, friends' items only. */}
+      {!isOwner && item && (
+        <View
+          style={{
+            position: "absolute",
+            top: insets.top + 12,
+            right: 68,
+            zIndex: 10,
+            width: 40,
+            height: 40,
+            borderRadius: 12,
+            backgroundColor: isDark ? theme.muted : "#F3F4F6",
+          }}
+        >
+          <Pressable
+            onPress={() => setMenuOpen(true)}
+            accessibilityRole="button"
+            accessibilityLabel="More options"
+            style={({ pressed }) => ({
+              flex: 1,
+              width: "100%",
+              borderRadius: 12,
+              alignItems: "center",
+              justifyContent: "center",
+              opacity: pressed ? 0.6 : 1,
+            })}
+          >
+            <MoreHorizontal size={20} color={theme.foreground} />
+          </Pressable>
+        </View>
+      )}
 
       {/* Save heart — mirrors back button. Friends' items only (migration 052). */}
       {!isOwner && (
@@ -2013,6 +2056,50 @@ export default function ItemDetailScreen() {
           </View>
         </View>
       </Modal>
+
+      {!isOwner && item && (
+        <>
+          <ActionMenu
+            visible={menuOpen}
+            title={item.name}
+            onClose={() => setMenuOpen(false)}
+            options={[
+              {
+                label: "Report this item",
+                icon: Flag,
+                destructive: true,
+                onPress: () =>
+                  setReportTarget({
+                    kind: "item",
+                    itemId: item.id,
+                    itemName: item.name,
+                    ownerId: item.userId,
+                    ownerName: ownerLabel,
+                  }),
+              },
+              {
+                label: `Block ${ownerLabel}`,
+                icon: Ban,
+                destructive: true,
+                onPress: async () => {
+                  const blocked = await block(
+                    { id: item.userId, name: ownerLabel },
+                    { hasOpenLoans: !!isBorrower },
+                  );
+                  if (blocked && !isBorrower) router.back();
+                },
+              },
+            ]}
+          />
+          <ReportModal
+            target={reportTarget}
+            onClose={() => setReportTarget(null)}
+            onBlocked={() => {
+              if (!isBorrower) router.back();
+            }}
+          />
+        </>
+      )}
     </View>
   );
 }

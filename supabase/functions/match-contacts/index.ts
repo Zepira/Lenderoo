@@ -114,6 +114,15 @@ Deno.serve(async (req) => {
     if (c.friend_user_id === user.id) connectedIds.add(c.user_id as string);
   }
 
+  // Never match across a block, either direction (migration 055).
+  const { data: blocks } = await supabase
+    .from('user_blocks')
+    .select('blocker_id, blocked_id')
+    .or(`blocker_id.eq.${user.id},blocked_id.eq.${user.id}`);
+  for (const b of blocks ?? []) {
+    connectedIds.add((b.blocker_id === user.id ? b.blocked_id : b.blocker_id) as string);
+  }
+
   const remainingIds = candidateIds.filter((id) => !connectedIds.has(id));
   if (remainingIds.length === 0) {
     return new Response(JSON.stringify({ matches: [] }), {

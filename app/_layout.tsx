@@ -173,6 +173,7 @@ function RootLayoutContent() {
         <Stack.Screen name="edit-item" options={{ headerShown: false }} />
         <Stack.Screen name="profile" options={{ headerShown: false }} />
         <Stack.Screen name="friend-groups" options={{ headerShown: false }} />
+        <Stack.Screen name="blocked-users" options={{ headerShown: false }} />
         <Stack.Screen name="borrowed" options={{ headerShown: false }} />
         <Stack.Screen
           name="modal"

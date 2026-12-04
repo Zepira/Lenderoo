@@ -18,6 +18,7 @@ import {
   Lock,
   Users,
   Eye,
+  Ban,
   Bell,
   LogOut,
   Camera,
@@ -373,6 +374,11 @@ export default function SettingsScreen() {
               icon={<Eye size={20} color={THEME.light.primary} />}
               label="Friend Groups & Visibility"
               onPress={() => router.push("/friend-groups" as any)}
+            />
+            <SettingsItem
+              icon={<Ban size={20} color={THEME.light.primary} />}
+              label="Blocked people"
+              onPress={() => router.push("/blocked-users" as any)}
             />
             <SettingsItem
               icon={<User size={20} color={THEME.light.primary} />}

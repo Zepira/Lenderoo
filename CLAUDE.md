@@ -55,6 +55,27 @@ Supabase kill switch; Remove ads forever.
   `lib/ads/remove-ads.ts` isn't wired to a store yet (plan step P1).
 - Store/legal answers and the QA checklist: `docs/ADS-STORE-DRAFTS.md`.
 
+## Blocking and reports
+
+- **Migration 055.** `user_blocks` (only the blocker can read a row; writes
+  go through `block_user()` / `unblock_user()`) and `content_reports`
+  (reporter writes and reads their own; moderation happens in the Supabase
+  dashboard: set `status` to `actioned` or `dismissed`, add
+  `moderator_notes`, `resolved_at`).
+- **A block** deletes the friendship both ways, cancels pending borrow
+  requests, removes both from each other's friend groups, and hides each
+  from the other in `search_users`, `find_user_by_friend_code` and the
+  `match-contacts` function. Friend requests across a block are dropped
+  silently by a trigger. Items already lent stay visible to the borrower
+  (items RLS: "Borrowers can view items they have borrowed").
+- **Reports** push the moderators: `push-notifications` reads the
+  `MODERATOR_USER_IDS` function secret (comma-separated Lenderoo user ids).
+  App Store guideline 1.2 expects reports to be acted on within 24 hours.
+- **UI:** `components/ActionMenu.tsx` (the ⋯ sheets), `ReportModal.tsx`,
+  `hooks/useBlockUser.ts`, `app/blocked-users.tsx`; wording and validation
+  in `lib/safety.ts` (tested). Check script: `node scripts/check-blocks-reports.mjs`
+  against the local stack.
+
 ## Project Overview
 
 This is a React Native app using Expo Router with NativeWind for styling. The project uses Yarn 4.5.0 as the package manager and is configured with React Native's New Architecture enabled for both iOS and Android.
