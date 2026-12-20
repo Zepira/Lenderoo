@@ -1,5 +1,5 @@
 import { useRef, useState } from "react";
-import { Modal, View, Pressable, ActivityIndicator } from "react-native";
+import { Modal, View, Pressable, ActivityIndicator, Alert, Linking } from "react-native";
 import { CameraView, useCameraPermissions, type BarcodeType } from "expo-camera";
 import { X, ScanLine } from "lucide-react-native";
 import { Text } from "@/components/ui/text";
@@ -23,6 +23,40 @@ export function BarcodeScannerModal({
 }: BarcodeScannerModalProps) {
   const [permission, requestPermission] = useCameraPermissions();
   const hasScanned = useRef(false);
+  const [requesting, setRequesting] = useState(false);
+
+  // iOS shows the system camera prompt only once. After a "Don't Allow" (or
+  // when the camera is restricted, or the denial carried over from an earlier
+  // install) requestPermission() resolves straight away with no prompt, so the
+  // button has to send the user to Settings instead of silently doing nothing.
+  const blocked = permission != null && !permission.granted && !permission.canAskAgain;
+
+  const promptForSettings = () => {
+    Alert.alert(
+      "Camera access is off",
+      "To scan barcodes, turn on Camera for Lenderoo in Settings.",
+      [
+        { text: "Cancel", style: "cancel" },
+        { text: "Open Settings", onPress: () => Linking.openSettings() },
+      ]
+    );
+  };
+
+  const handleGrantPress = async () => {
+    if (blocked) {
+      promptForSettings();
+      return;
+    }
+    setRequesting(true);
+    try {
+      const result = await requestPermission();
+      if (!result.granted && !result.canAskAgain) promptForSettings();
+    } catch {
+      promptForSettings();
+    } finally {
+      setRequesting(false);
+    }
+  };
 
   const handleBarcodeScanned = ({ data, type }: { data: string; type?: string }) => {
     if (hasScanned.current) return;
@@ -96,10 +130,12 @@ export function BarcodeScannerModal({
             ) : (
               <>
                 <Text className="text-white text-center">
-                  Camera access is needed to scan barcodes.
+                  {blocked
+                    ? "Camera access is turned off for Lenderoo. Turn it on in Settings to scan barcodes."
+                    : "Camera access is needed to scan barcodes."}
                 </Text>
-                <Button onPress={requestPermission}>
-                  <Text>Grant Camera Access</Text>
+                <Button onPress={handleGrantPress} disabled={requesting}>
+                  <Text>{blocked ? "Open Settings" : "Grant Camera Access"}</Text>
                 </Button>
                 <Pressable onPress={handleClose}>
                   <Caption className="text-white underline">Cancel</Caption>
