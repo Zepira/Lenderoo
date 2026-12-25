@@ -51,6 +51,12 @@ prevention purposes"). (The ads library adds the
 | App activity → App interactions | Yes | Yes (Google) | Advertising or marketing, Analytics | No |
 | App info and performance → Crash logs, Diagnostics | Yes | Yes (Google) | Analytics | No |
 
+**Updated in Play Console 25 Dec 2026** (new account, sent for review the same day). As well
+as the rows above, the form now declares what the app itself collects: name, email, user IDs,
+phone number (optional), photos, contacts (optional; hashed phone numbers and emails sent for
+friend matching), other user-generated content (items, notes) and the push token (under Device
+or other IDs, App functionality). App interactions also lists Fraud prevention.
+
 Data is encrypted in transit: Yes. Users can request deletion: Yes (existing
 answer; ad data is held by Google under its own policy).
 
