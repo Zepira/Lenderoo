@@ -1,0 +1,12 @@
+[
+  {
+    "relation": ["delegate_permission/common.handle_all_urls"],
+    "target": {
+      "namespace": "android_app",
+      "package_name": "com.zepira.lenderoo",
+      "sha256_cert_fingerprints": [
+        "68:D1:D5:D5:21:BE:65:63:59:B2:93:B5:67:9D:4D:AC:40:03:C1:05:DF:9C:9F:99:57:AF:43:4F:44:5E:B8:0C"
+      ]
+    }
+  }
+]
